@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamNow — Featured Interview</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%; overflow-x: hidden;
+    background: #0a0a0a; color: #e5e5e5;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== NAVBAR ===== */
+  .navbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 40px;
+    background: linear-gradient(180deg, rgba(10,10,10,0.95) 0%, rgba(10,10,10,0.7) 60%, transparent 100%);
+    transition: background 0.4s ease;
+  }
+  .navbar.scrolled { background: rgba(10,10,10,0.98); box-shadow: 0 2px 20px rgba(0,0,0,0.5); }
+
+  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #e50914, #ff6b6b);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon svg { width: 20px; height: 20px; fill: #fff; }
+  .logo-text { font-size: 22px; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
+  .logo-text span { color: #e50914; }
+
+  .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
+  .nav-links a {
+    color: #999; text-decoration: none; font-size: 14px; font-weight: 500;
+    transition: color 0.3s ease; position: relative;
+  }
+  .nav-links a:hover, .nav-links a.active { color: #fff; }
+  .nav-links a.active::after {
+    content: ''; position: absolute; bottom: -4px; left: 0; right: 0;
+    height: 2px; background: #e50914; border-radius: 1px;
+  }
+  .nav-avatar {
+    width: 34px; height: 34px; border-radius: 6px;
+    background: linear-gradient(135deg, #333, #555);
+    border: 2px solid rgba(255,255,255,0.1);
+    cursor: pointer; transition: border-color 0.3s ease;
+  }
+  .nav-avatar:hover { border-color: rgba(255,255,255,0.3); }
+  .mobile-menu-btn { display: none; background: none; border: none; cursor: pointer; padding: 4px; }
+  .mobile-menu-btn svg { width: 24px; height: 24px; fill: #999; }
+
+  /* ===== MAIN ===== */
+  .main-content {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 100px 24px 60px; position: relative;
+  }
+  .ambient-glow {
+    position: absolute; width: 70%; max-width: 900px; height: 400px;
+    top: 50%; left: 50%; transform: translate(-50%, -55%);
+    background: radial-gradient(ellipse, rgba(229,9,20,0.08) 0%, transparent 70%);
+    pointer-events: none; z-index: 0; filter: blur(60px);
+  }
+
+  /* ===== HEADER ===== */
+  .section-header { text-align: center; margin-bottom: 32px; position: relative; z-index: 1; }
+  .section-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(229,9,20,0.12); border: 1px solid rgba(229,9,20,0.25);
+    padding: 6px 16px; border-radius: 100px;
+    font-size: 11px; font-weight: 600; color: #e50914;
+    text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 16px;
+  }
+  .section-badge .dot {
+    width: 6px; height: 6px; background: #e50914; border-radius: 50%;
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+  .section-title {
+    font-size: clamp(28px,5vw,48px); font-weight: 700; color: #fff;
+    letter-spacing: -1px; line-height: 1.1; margin-bottom: 12px;
+  }
+  .section-subtitle {
+    font-size: clamp(14px,2vw,17px); color: #777; font-weight: 400;
+    max-width: 500px; margin: 0 auto; line-height: 1.5;
+  }
+
+  /* ===== PLAYER ===== */
+  .player-container {
+    position: relative; z-index: 1; width: 100%; max-width: 960px;
+    aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden;
+    background: #111;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 20px 60px rgba(0,0,0,0.6), 0 0 120px rgba(229,9,20,0.05);
+    cursor: pointer;
+  }
+
+  /* ===== POSTER LAYER (thumbnail + play btn, SINGLE layer) ===== */
+  .poster-layer {
+    position: absolute; inset: 0; z-index: 1;
+    transition: opacity 0.45s ease;
+  }
+  .poster-layer.fade-out { opacity: 0; }
+
+  .poster-layer img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .poster-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.3) 50%, rgba(0,0,0,0.6) 100%);
+    transition: background 0.4s ease;
+  }
+  .poster-layer:hover .poster-overlay {
+    background: linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.15) 50%, rgba(0,0,0,0.45) 100%);
+  }
+
+  .play-btn {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    width: 80px; height: 80px; border-radius: 50%;
+    background: rgba(229,9,20,0.9);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(229,9,20,0.4), 0 0 60px rgba(229,9,20,0.15);
+  }
+  .play-btn svg { width: 32px; height: 32px; fill: #fff; margin-left: 4px; }
+  .poster-layer:hover .play-btn {
+    transform: translate(-50%,-50%) scale(1.12);
+    box-shadow: 0 6px 30px rgba(229,9,20,0.5), 0 0 80px rgba(229,9,20,0.2);
+  }
+  .play-btn:active { transform: translate(-50%,-50%) scale(0.95); }
+  .play-btn::before, .play-btn::after {
+    content: ''; position: absolute; inset: -12px; border-radius: 50%;
+    border: 2px solid rgba(229,9,20,0.3);
+    animation: ripple-ring 2.5s ease-out infinite;
+  }
+  .play-btn::after { inset: -24px; border-color: rgba(229,9,20,0.15); animation-delay: 0.5s; }
+  @keyframes ripple-ring { 0%{transform:scale(0.9);opacity:1} 100%{transform:scale(1.3);opacity:0} }
+
+  /* ===== LOADING STATE ===== */
+  .loading-overlay {
+    position: absolute; inset: 0; z-index: 10;
+    display: none; align-items: center; justify-content: center;
+    background: #0a0a0a; flex-direction: column; gap: 16px;
+  }
+  .loading-overlay.visible { display: flex; }
+
+  .spinner {
+    width: 42px; height: 42px;
+    border: 3px solid rgba(255,255,255,0.08);
+    border-top-color: #e50914;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 13px; color: #555; letter-spacing: 0.5px; }
+
+  /* ===== FALLBACK STATE ===== */
+  .fallback-overlay {
+    position: absolute; inset: 0; z-index: 11;
+    display: none; align-items: center; justify-content: center;
+    background: #0e0e0e; flex-direction: column; gap: 20px;
+    text-align: center; padding: 24px;
+  }
+  .fallback-overlay.visible { display: flex; }
+
+  .fallback-icon {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: rgba(229,9,20,0.1); border: 1px solid rgba(229,9,20,0.2);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .fallback-icon svg { width: 28px; height: 28px; fill: #e50914; }
+
+  .fallback-title { font-size: 16px; font-weight: 600; color: #ccc; }
+  .fallback-desc { font-size: 13px; color: #666; max-width: 340px; line-height: 1.5; }
+
+  .fallback-link {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 28px; background: #e50914; color: #fff;
+    text-decoration: none; border-radius: 8px;
+    font-size: 14px; font-weight: 600;
+    transition: background 0.3s ease, transform 0.2s ease;
+  }
+  .fallback-link:hover { background: #c40812; transform: translateY(-1px); }
+  .fallback-link:active { transform: translateY(0); }
+  .fallback-link svg { width: 18px; height: 18px; fill: #fff; }
+
+  .fallback-secondary {
+    font-size: 12px; color: #444; margin-top: -8px;
+  }
+
+  /* ===== META BAR ===== */
+  .player-meta {
+    position: relative; z-index: 1; width: 100%; max-width: 960px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 20px; padding: 0 4px;
+    opacity: 0; transform: translateY(10px);
+    transition: all 0.5s ease 0.3s; pointer-events: none;
+  }
+  .player-meta.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+  .meta-left { display: flex; align-items: center; gap: 16px; }
+  .meta-info { display: flex; flex-direction: column; gap: 2px; }
+  .meta-channel { font-size: 14px; font-weight: 600; color: #ccc; }
+  .meta-views { font-size: 12px; color: #666; }
+
+  .meta-actions { display: flex; align-items: center; gap: 8px; }
+  .meta-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+    color: #ccc; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all 0.25s ease;
+  }
+  .meta-btn:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); color: #fff; }
+  .meta-btn svg { width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+
+  /* ===== BOTTOM ===== */
+  .bottom-section { position: relative; z-index: 1; width: 100%; max-width: 960px; margin-top: 60px; }
+  .bottom-label { font-size: 12px; font-weight: 600; color: #555; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 20px; }
+  .cards-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+
+  .card {
+    background: #141414; border-radius: 12px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.05);
+    transition: all 0.35s ease; cursor: pointer;
+  }
+  .card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.1); box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
+  .card-thumb {
+    width: 100%; aspect-ratio: 16/9; background: #1a1a1a;
+    position: relative; overflow: hidden;
+  }
+  .card-thumb::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(229,9,20,0.15), rgba(100,50,200,0.1));
+    opacity: 0; transition: opacity 0.3s ease;
+  }
+  .card:hover .card-thumb::after { opacity: 1; }
+  .card-duration {
+    position: absolute; bottom: 8px; right: 8px;
+    background: rgba(0,0,0,0.8); padding: 2px 8px;
+    border-radius: 4px; font-size: 11px; font-weight: 600; color: #ddd; z-index: 1;
+  }
+  .card-body { padding: 14px 16px; }
+  .card-title {
+    font-size: 14px; font-weight: 600; color: #ddd; margin-bottom: 4px; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-meta-text { font-size: 12px; color: #666; }
+
+  /* ===== FOOTER ===== */
+  .footer {
+    width: 100%; padding: 40px 24px 30px; text-align: center;
+    border-top: 1px solid rgba(255,255,255,0.05); margin-top: 80px;
+  }
+  .footer-links { display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap; margin-bottom: 16px; }
+  .footer-links a { font-size: 12px; color: #555; text-decoration: none; transition: color 0.3s ease; }
+  .footer-links a:hover { color: #999; }
+  .footer-copy { font-size: 11px; color: #333; }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1a1a1a; border: 1px solid rgba(255,255,255,0.1);
+    color: #ddd; padding: 12px 24px; border-radius: 12px;
+    font-size: 13px; font-weight: 500; z-index: 200;
+    opacity: 0; pointer-events: none;
+    transition: all 0.4s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+  .toast svg { width: 16px; height: 16px; fill: #e50914; flex-shrink: 0; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    .navbar { padding: 14px 20px; }
+    .nav-links { display: none; }
+    .mobile-menu-btn { display: block; }
+    .main-content { padding: 80px 16px 40px; }
+    .section-header { margin-bottom: 24px; }
+    .play-btn { width: 64px; height: 64px; }
+    .play-btn svg { width: 26px; height: 26px; }
+    .play-btn::before { inset: -8px; }
+    .play-btn::after { inset: -16px; }
+    .player-container { border-radius: 12px; }
+    .player-meta { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .cards-row { grid-template-columns: 1fr; gap: 12px; }
+    .bottom-section { margin-top: 40px; }
+    .footer { margin-top: 50px; }
+  }
+  @media (max-width: 480px) {
+    .logo-text { font-size: 18px; }
+    .section-badge { font-size: 10px; padding: 5px 12px; }
+    .meta-actions { flex-wrap: wrap; }
+    .meta-btn { padding: 7px 12px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar" id="navbar">
+  <a href="#" class="logo">
+    <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+    <div class="logo-text">Stream<span>Now</span></div>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#" class="active">Home</a></li>
+    <li><a href="#">Trending</a></li>
+    <li><a href="#">Interviews</a></li>
+    <li><a href="#">Originals</a></li>
+    <li><a href="#">My List</a></li>
+  </ul>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <button class="mobile-menu-btn" aria-label="Menu">
+      <svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+    </button>
+    <div class="nav-avatar" title="Profile"></div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main-content">
+  <div class="ambient-glow"></div>
+
+  <div class="section-header">
+    <div class="section-badge"><span class="dot"></span> Now Streaming</div>
+    <h1 class="section-title">Featured Interview</h1>
+    <p class="section-subtitle">An exclusive conversation you don't want to miss. Tap to watch now.</p>
+  </div>
+
+  <!-- PLAYER -->
+  <div class="player-container" id="playerContainer">
+
+    <!-- SINGLE poster layer: thumbnail + overlay + play button -->
+    <div class="poster-layer" id="posterLayer">
+      <img
+        src="https://z-cdn-media.chatglm.cn/files/4b23bbae-8143-424f-9ecf-a524cb50614b.jpg?auth_key=1880988795-f521a6c190754c76af69b1419d41f0f4-0-ea94882e13109e18f4f77fcf5bce09b4"
+        alt="Featured Interview — Nuvama Private | Teo Mumbai"
+        draggable="false"
+      />
+      <div class="poster-overlay"></div>
+      <button class="play-btn" id="playBtn" aria-label="Play Video">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+    </div>
+
+    <!-- Loading overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="spinner"></div>
+      <div class="loading-text">Loading video…</div>
+    </div>
+
+    <!-- Fallback overlay (shown if embed is blocked) -->
+    <div class="fallback-overlay" id="fallbackOverlay">
+      <div class="fallback-icon">
+        <svg viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14zM8 15l4.5-6 3.5 4.51 2.5-3.01L21 15z"/></svg>
+      </div>
+      <div class="fallback-title">Video can't load here</div>
+      <div class="fallback-desc">This preview environment may block embedded videos. Open it directly on YouTube to watch.</div>
+      <a class="fallback-link" id="fallbackLink" href="https://youtu.be/pCTxF6Cli7c" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        Watch on YouTube
+      </a>
+      <div class="fallback-secondary">Opens in a new tab</div>
+    </div>
+
+  </div>
+
+  <!-- META BAR -->
+  <div class="player-meta" id="playerMeta">
+    <div class="meta-left">
+      <div class="meta-info">
+        <span class="meta-channel">Nuvama Private</span>
+        <span class="meta-views">Featured on JioHotstar</span>
+      </div>
+    </div>
+    <div class="meta-actions">
+      <button class="meta-btn" id="shareBtn">
+        <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+        Share
+      </button>
+      <button class="meta-btn" id="saveBtn">
+        <svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+        Save
+      </button>
+    </div>
+  </div>
+
+  <!-- UP NEXT -->
+  <section class="bottom-section">
+    <div class="bottom-label">Up Next</div>
+    <div class="cards-row">
+      <div class="card">
+        <div class="card-thumb" style="background:linear-gradient(135deg,#1a1a2e,#16213e)"><span class="card-duration">24:15</span></div>
+        <div class="card-body">
+          <div class="card-title">Inside India's Startup Ecosystem — A Deep Dive</div>
+          <div class="card-meta-text">128K views · 3 days ago</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-thumb" style="background:linear-gradient(135deg,#1a1a2e,#0f3460)"><span class="card-duration">18:42</span></div>
+        <div class="card-body">
+          <div class="card-title">Mumbai After Dark — The City That Never Sleeps</div>
+          <div class="card-meta-text">85K views · 1 week ago</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-thumb" style="background:linear-gradient(135deg,#1a1a2e,#533483)"><span class="card-duration">31:08</span></div>
+        <div class="card-body">
+          <div class="card-title">Future of Finance — Blockchain & Beyond</div>
+          <div class="card-meta-text">64K views · 2 weeks ago</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-links">
+    <a href="#">About</a><a href="#">Help Center</a><a href="#">Terms of Use</a><a href="#">Privacy</a><a href="#">Contact</a>
+  </div>
+  <div class="footer-copy">© 2025 StreamNow. All rights reserved. This is a demo project.</div>
+</footer>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+(function() {
+  var playerContainer = document.getElementById('playerContainer');
+  var posterLayer = document.getElementById('posterLayer');
+  var playBtn = document.getElementById('playBtn');
+  var loadingOverlay = document.getElementById('loadingOverlay');
+  var fallbackOverlay = document.getElementById('fallbackOverlay');
+  var playerMeta = document.getElementById('playerMeta');
+  var navbar = document.getElementById('navbar');
+  var shareBtn = document.getElementById('shareBtn');
+  var saveBtn = document.getElementById('saveBtn');
+  var toast = document.getElementById('toast');
+  var toastMsg = document.getElementById('toastMsg');
+
+  var VIDEO_ID = 'pCTxF6Cli7c';
+  var hasPlayed = false;
+
+  function playVideo() {
+    if (hasPlayed) return;
+    hasPlayed = true;
+
+    // 1) Fade out the poster
+    posterLayer.classList.add('fade-out');
+    posterLayer.style.pointerEvents = 'none';
+    playerContainer.style.cursor = 'default';
+
+    // 2) After the fade completes, DESTROY the poster and create a fresh iframe
+    setTimeout(function() {
+      // Remove poster entirely — no leftover elements, no z-index conflicts
+      posterLayer.parentNode.removeChild(posterLayer);
+
+      // Show loading spinner
+      loadingOverlay.classList.add('visible');
+
+      // Build the YouTube embed URL
+      var origin = window.location.origin || window.location.protocol + '//' + window.location.host;
+      var src = 'https://www.youtube-nocookie.com/embed/' + VIDEO_ID
+        + '?autoplay=1'
+        + '&rel=0'
+        + '&modestbranding=1'
+        + '&iv_load_policy=3'
+        + '&showinfo=0'
+        + '&playsinline=1'
+        + '&controls=1'
+        + '&fs=1'
+        + '&origin=' + encodeURIComponent(origin);
+
+      // Create a brand new iframe — no pre-existing opacity/z-index issues
+      var iframe = document.createElement('iframe');
+      iframe.setAttribute('src', src);
+      iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen');
+      iframe.setAttribute('allowfullscreen', '');
+      iframe.setAttribute('title', 'Featured Interview Video');
+      iframe.setAttribute('frameborder', '0');
+      iframe.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;border:none;z-index:1;';
+
+      // When the iframe page loads, hide the spinner
+      var loadTimeout = null;
+var fallbackTimeout = setTimeout(function() {
+        // If 8 seconds pass and no load event, show fallback
+        loadingOverlay.classList.remove('visible');
+        fallbackOverlay.classList.add('visible');
+      }, 8000);
+
+      iframe.addEventListener('load', function() {
+        clearTimeout(fallbackTimeout);
+        // Small delay so YouTube has time to render its player
+        setTimeout(function() {
+          loadingOverlay.classList.remove('visible');
+        }, 600);
+      });
+
+      // Some browsers fire load even on CSP block — also listen for error
+      iframe.addEventListener('error', function() {
+        clearTimeout(fallbackTimeout);
+        loadingOverlay.classList.remove('visible');
+        fallbackOverlay.classList.add('visible');
+      });
+playerContainer.appendChild(iframe);
+
+      // Show the meta bar
+      playerMeta.classList.add('visible');
+
+    }, 500); // Wait for poster fade-out (450ms transition + 50ms buffer)
+  }
+ Click handlers
+  playerContainer.addEventListener('click', function(e) {
+    if (!hasPlayed) {
+      playVideo();
+    }
+  });
+
+  playBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    if (!hasPlayed) {
+      playVideo();
+    }
+  });
+
+  // Navbar scroll
+  window.addEventListener('scroll', function() {
+    navbar.classList.toggle('scrolled', window.pageYOffset > 50);
+  }, { passive: true });
+
+// Toast
+  var toastTimer = null;
+  function showToast(msg) {
+    toastMsg.textContent = msg;
+    toast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 2500);
+  }
+
+  // Share
+  shareBtn.addEventListener('click', function() {
+    var url = 'https://youtu.be/' + VIDEO_ID;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function() {
+        showToast('Link copied to clipboard!');
+      }).catch(function() {
+        showToast('Link: ' + url);
+      });
+    } else {
+      showToast('Link: ' + url);
+    }
+  });
+/ Save toggle
+  var saved = false;
+  saveBtn.addEventListener('click', function() {
+    saved = !saved;
+    if (saved) {
+      saveBtn.innerHTML = '<svg viewBox="0 0 24 24" style="fill:#e50914;width:16px;height:16px;flex-shrink:0"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg> Saved';
+      showToast('Added to your list');
+    } else {
+      saveBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg> Save';
+      showToast('Removed from your list');
+    }
+  });
+/ Keyboard
+  document.addEventListener('keydown', function(e) {
+    if (!hasPlayed && (e.key === 'Enter' || e.key === ' ')) {
+      var a = document.activeElement;
+      if (a === playBtn || a === playerContainer) {
+        e.preventDefault();
+        playVideo();
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
